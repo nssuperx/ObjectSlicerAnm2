@@ -1,0 +1,17 @@
+--label:アニメーション効果
+--track@amount:移動量,-100,100,10,1
+--[[pixelshader@objectSlicer:
+Texture2D src : register(t0);
+cbuffer constant0 : register(b0) {
+    float amount;
+}
+
+float4 objectSlicer(float4 pos : SV_Position) : SV_TARGET
+{
+    float4 color = src[uint2(floor(pos.xy))];
+    return color;
+}
+
+]]
+
+obj.pixelshader("objectSlicer", "object", {"object"}, {amount}, "copy")
