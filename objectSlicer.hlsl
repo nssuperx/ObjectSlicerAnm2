@@ -8,11 +8,9 @@ cbuffer constant0 : register(b0) {
     float sliceCount;           // 分割数
     float sliceWidthRandom;     // 幅ランダム化フラグ
     float sliceWidth;           // スライス幅
-    float fadeThreshold;        // 透明化しきい値
     float colorR;
     float colorG;
     float colorB;
-    float colorThreshold;       // 色付けしきい値
     float randSeed;             // 外部乱数シード
 }
 
@@ -76,7 +74,8 @@ float4 objectSlicer(float4 pos : SV_Position, float2 uv : TEXCOORD0) : SV_TARGET
         return src.Sample(samplerState, uv);
     }
 
-    // 方向決定の確率分布: shiftBias=-1 -> 0.0 (負のみ), 0 -> 0.5, 1 -> 1.0 (正のみ)
+    // 方向決定: shiftBias=-1 -> 0.0 (負のみ), 0 -> 0.5, 1 -> 1.0 (正のみ)
+    // randが0.0..1.0を返すので、-1..1 を 0..1 にする
     float posProb = saturate(0.5 + shiftBias * 0.5);
     float rdir = rand(float2(sliceIndex, sliceIndex * 1.37), randSeed);
     float dirSign = (rdir < posProb) ? 1.0 : -1.0;
@@ -96,20 +95,5 @@ float4 objectSlicer(float4 pos : SV_Position, float2 uv : TEXCOORD0) : SV_TARGET
     shiftedUV = clamp(shiftedUV, 0.0, 1.0);
 
     float4 col = src.Sample(samplerState, shiftedUV);
-
-    // 透明化: fadeThreshold を越えたら徐々に透明に（shiftAmount == 100 で完全透明）
-    if (shiftPixels > fadeThreshold) {
-        float denom = max(1e-6, 100.0 - fadeThreshold);
-        float fade = saturate(1.0 - (shiftPixels - fadeThreshold) / denom);
-        col.a *= fade;
-    }
-
-    // 色付け: colorThreshold を越えたら徐々に指定色にブレンド（shiftAmount == 100 で完全に色付け）
-    if (shiftPixels > colorThreshold) {
-        float denom = max(1e-6, 100.0 - colorThreshold);
-        float tcol = saturate((shiftPixels - colorThreshold) / denom);
-        col.rgb = lerp(col.rgb, targetColor, tcol);
-    }
-
     return col;
 }
