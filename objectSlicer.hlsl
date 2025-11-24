@@ -24,16 +24,14 @@ float4 objectSlicer(float4 pos : SV_Position, float2 uv : TEXCOORD0) : SV_TARGET
 {
     uint width, height;
     src.GetDimensions(width, height);
-    // 色ターゲット（0..1）
     float3 targetColor = float3(colorR, colorG, colorB) / 255.0;
-
-    // テクスチャサイズ（ピクセル）
     float2 texSize = float2((float)width, (float)height);
 
-    // スライス方向ベクトル（ピクセル空間での正規化）
+    // スライス方向
     float2 sliceDirPx = float2(cos(sliceAngle), sin(sliceAngle));
     sliceDirPx = normalize(sliceDirPx);
 
+    // TODO: このあたりはAIが書いてよくわからんので後で整理する
     // UV をピクセル座標に変換してからスライス軸に射影してスライス位置を求める
     // 中心 (0.5,0.5) を回転/射影の原点とする
     float2 px = uv * texSize;
@@ -55,42 +53,30 @@ float4 objectSlicer(float4 pos : SV_Position, float2 uv : TEXCOORD0) : SV_TARGET
 
     // スライス毎のランダム倍率
     float rmag = rand(float2(sliceIndex * 2.13, sliceIndex * 3.77), randSeed);
-    // shiftAmount と shiftAmountTimes を組み合わせて最終移動量（ピクセル単位と想定）
-    float shiftPixels = shiftAmount * shiftAmountTimes * lerp(0.5, 1.0, rmag);
+    float shiftPixels = shiftAmount * shiftAmountTimes * lerp(0.1, 4.0, rmag);
 
     // ピクセル空間での垂直方向ベクトルを作り、ピクセル単位のシフト量をUVに戻す
-    // 90度回転 (反時計回り): (x,y) -> (-y, x)
+    // 90度回転 (反時計回り)
     float2 perpPx = float2(-sliceDirPx.y, sliceDirPx.x);
     // perpPx / texSize でUV空間への変換（要素ごとの除算）
     float2 shiftUV = (perpPx / texSize) * dirSign * shiftPixels;
-
     float2 shiftedUV = uv + shiftUV;
     shiftedUV = clamp(shiftedUV, 0.0, 1.0);
 
+    // 色付け・フェード処理。移動量が多いほど効果が強くなる
     float4 col = src.Sample(samplerState, shiftedUV);
-
-    // 色付け：移動量（shiftUV）の大きさに応じて色付け強度を決める
-    //　shiftUV が小さいほど色を付けない（強度 0）
     if (colorEnable > 0.5) {
-        // shiftUV の絶対値のうち大きい方を採用（x または y 軸での最大シフト）
         float shiftMag = max(abs(shiftUV.x), abs(shiftUV.y));
-        // shiftMag を 0..1 にマッピングして滑らかに増加させる
-        // TODO: 0.7はマジックナンバー。あとで色変化感度のようなパラメータで調整できるようにする。(1.0-色変化感度)
-        float tcol = smoothstep(0.0, 0.7, shiftMag);
-        // テクスチャのアルファで色付けの影響を抑える
+        // TODO: 0.5はマジックナンバー。あとで色変化感度のようなパラメータで調整できるようにする。(1.0-色変化感度)
+        float tcol = smoothstep(0.0, 0.5, shiftMag);
         tcol *= col.a;
-        // 最終的に元色とターゲット色を補間
         col.rgb = lerp(col.rgb, targetColor, tcol);
     }
 
-    // フェード：移動量（shiftUV）の大きさに応じてアルファを下げる
     if (fadeEnable > 0.5) {
-        // フェード：移動量（shiftUV）の大きさに応じてアルファを下げる
         float shiftMag = max(abs(shiftUV.x), abs(shiftUV.y));
-        // shiftMag を 0..1 にマッピングして滑らかに減少させる
-        // TODO: 0.7はマジックナンバー。あとで透明度変化感度のようなパラメータで調整できるようにする。(1.0-透明度変化感度)
-        float tfade = smoothstep(0.0, 0.7, shiftMag);
-        // テクスチャのアルファでフェードの影響を抑える
+        // TODO: 0.5はマジックナンバー。あとで透明度変化感度のようなパラメータで調整できるようにする。(1.0-透明度変化感度)
+        float tfade = smoothstep(0.0, 0.5, shiftMag);
         col = lerp(col, 0.0, tfade);
     }
 
