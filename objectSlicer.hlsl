@@ -46,35 +46,6 @@ float4 objectSlicer(float4 pos : SV_Position, float2 uv : TEXCOORD0) : SV_TARGET
     float proj = (halfProjMax > 0.0) ? (dot(relPx, sliceDirPx) / (2.0 * halfProjMax) + 0.5) : 0.5;
     float slicePosF = proj * sliceCount; // スライス単位での位置
     float sliceIndex = floor(slicePosF);
-    float fracPos = frac(slicePosF); // スライス内位置 0..1
-
-    // 基本スライス幅（スライス1つ分の長さ）
-    float baseSliceSize = 1.0 / max(1.0, sliceCount);
-
-    // sliceWidth の解釈:
-    // - -100 -> スライス幅 0
-    // - 0 -> デフォルト幅 (baseSliceSize)
-    // - >0 -> baseSliceSize を増やす（太くする）
-    float effWidth = 0.0;
-    if (sliceWidth <= -99.9) {
-        effWidth = 0.0;
-    } else {
-        effWidth = baseSliceSize * (1.0 + sliceWidth);
-        if (sliceWidth == 0.0) effWidth = baseSliceSize;
-    }
-
-    // 幅ランダム化
-    if (sliceWidthRandom >= 0.5 && effWidth > 0.0) {
-        float wrand = rand(float2(sliceIndex * 7.3, sliceIndex * 13.7), randSeed);
-        // 0.5..1.5 の範囲に振る（ゼロにならないようにする）
-        float factor = lerp(0.5, 1.5, wrand);
-        effWidth *= factor;
-    }
-
-    // スライス幅が極小なら何もしない
-    if (effWidth <= 1e-6) {
-        return src.Sample(samplerState, uv);
-    }
 
     // 方向決定: shiftBias=-1 -> 0.0 (負のみ), 0 -> 0.5, 1 -> 1.0 (正のみ)
     // randが0.0..1.0を返すので、-1..1 を 0..1 にする
