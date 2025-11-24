@@ -6,8 +6,8 @@
 --track@sliceCount:分割数,0,100,10,1
 --check@sliceWidthRandom:幅ランダム化,0
 --track@sliceWidth:幅拡張,-100,300,0,1
---check@fadeApplyType:フェード,0
---check@colorApplyType:色付け,0
+--check@fadeEnable:フェード,0
+--check@colorEnable:色付け,0
 --color@color:色,0xffffff
 --track@randSeed:乱数シード,0,10000,0,1
 --[[pixelshader@objectSlicer:
@@ -17,4 +17,4 @@
 local r, g, b = RGB(color)
 local angleRad = math.rad(sliceAngle or 0)
 
-obj.pixelshader("objectSlicer", "object", {"object"}, {angleRad, shiftAmount, shiftAmountTimes, shiftBias, sliceCount, sliceWidthRandom, sliceWidth, r, g, b, randSeed}, "copy", "clip")
+obj.pixelshader("objectSlicer", "object", {"object"}, {angleRad, shiftAmount, shiftAmountTimes, shiftBias, sliceCount, sliceWidthRandom, sliceWidth, fadeEnable, colorEnable, r, g, b, randSeed}, "copy", "clip")
