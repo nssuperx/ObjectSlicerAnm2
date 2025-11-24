@@ -2,7 +2,7 @@
 --track@sliceAngle:角度,-360,360,10,1
 --track@shiftAmount:移動量,-100,100,10,0.1
 --track@shiftAmountTimes:移動量倍率,0,100,1,0.01
---track@shiftBias:移動量偏り,-1,1,0,0.01
+--track@shiftBias:移動方向偏り,-1,1,0,0.01
 --track@sliceCount:分割数,0,100,10,1
 --check@sliceWidthRandom:幅ランダム化,0
 --track@sliceWidth:幅拡張,-100,300,0,1
