@@ -41,22 +41,19 @@ float4 objectSlicer(float4 pos : SV_Position, float2 uv : TEXCOORD0) : SV_TARGET
     float2 texSize = float2((float)width, (float)height);
 
     // スライス方向
-    float2 sliceDirPx = float2(cos(sliceAngle), sin(sliceAngle));
-    sliceDirPx = normalize(sliceDirPx);
+    float2 sliceDir = float2(cos(sliceAngle), sin(sliceAngle));
+    sliceDir = normalize(sliceDir);
 
     // TODO: このあたりはAIが書いてよくわからんので後で整理する
-    // UV をピクセル座標に変換してからスライス軸に射影してスライス位置を求める
     // 中心 (0.5,0.5) を回転/射影の原点とする
-    float2 px = uv * texSize;
-    float2 centerPx = texSize * 0.5;
-    float2 relPx = px - centerPx;
+    // uv座標にテクスチャサイズをかけたら縦横比が合うので、そのあと縦横の大きいほうで割れば正規化できる
+    float2 rel = uv * texSize / max(texSize.x, texSize.y) - float2(0.5, 0.5);
     // 中心からエッジまでの正の方向への最大射影長（ピクセル単位）
-    float halfProjMax = dot(centerPx, abs(sliceDirPx));
+    float halfProjMax = dot(float2(0.5, 0.5), abs(sliceDir));
     // relPx の射影は [-halfProjMax, +halfProjMax] の範囲にある。
     // これを 0..1 にマッピングして中心が 0.5 になるようにする
-    float proj = (halfProjMax > 0.0) ? (dot(relPx, sliceDirPx) / (2.0 * halfProjMax) + 0.5) : 0.5;
-    float slicePosF = proj * sliceCount; // スライス単位での位置
-    float sliceIndex = floor(slicePosF);
+    float proj = (halfProjMax > 0.0) ? (dot(rel, sliceDir) / (2.0 * halfProjMax) + 0.5) : 0.5;
+    float sliceIndex = floor(proj * sliceCount); // スライス単位での位置
 
     // 方向決定: shiftBias=-1 -> 0.0 (負のみ), 0 -> 0.5, 1 -> 1.0 (正のみ)
     // randが0.0..1.0を返すので、-1..1 を 0..1 にする
@@ -70,7 +67,7 @@ float4 objectSlicer(float4 pos : SV_Position, float2 uv : TEXCOORD0) : SV_TARGET
 
     // ピクセル空間での垂直方向ベクトルを作り、ピクセル単位のシフト量をUVに戻す
     // 90度回転 (反時計回り)
-    float2 perpPx = float2(-sliceDirPx.y, sliceDirPx.x);
+    float2 perpPx = float2(-sliceDir.y, sliceDir.x);
     // perpPx / texSize でUV空間への変換（要素ごとの除算）
     float2 shiftUV = (perpPx / texSize) * dirSign * shiftPixels;
     float2 shiftedUV = uv + shiftUV;
